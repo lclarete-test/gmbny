@@ -142,14 +142,19 @@ function serviceRow(service) {
     userAmounts(service) + breakdown + '</div></details>';
 }
 
-export function treatmentAccounts() {
-  return '<article class="panel market-accounts treatment-accounts" id="treatment-payments">' +
-    '<div class="ma-intro"><div><h2>Payments for diabetes treatment</h2>' +
+export function treatmentPaymentLens() {
+  return '<section class="treatment-accounts" id="treatment-payments" aria-labelledby="treatment-payments-title">' +
+    '<div class="ma-intro"><div><h3 id="treatment-payments-title">Payments for diabetes treatment</h3>' +
     '<p>U.S. health plans, families and other payers funded treatment for 26.3 million adults a year in 2021–22.</p>' +
     '</div><strong class="ma-total">$153.2B</strong></div>' +
     '<div class="tr-context"><span>Annual payments per treated adult</span><b>$5,810 <small>mean</small></b><b>$1,770 <small>median</small></b></div>' +
     '<div class="tr-columns"><span>Service</span><span>Share of total</span><span>Annual payments<br>(2022 USD)</span></div>' +
-    services.map(serviceRow).join('') + '</article>';
+    services.map(serviceRow).join('') +
+    '<p class="tr-lens-note">This is AHRQ’s 2021–22 treatment-payment lens. It is shown inside direct medical costs for context, but it is not added to the ADA $306.6B direct-cost total because the two studies use different scopes and attribution methods.</p></section>';
+}
+
+export function treatmentAccounts() {
+  return '<article class="panel market-accounts" id="treatment-payments-panel">' + treatmentPaymentLens() + '</article>';
 }
 
 export function treatmentAccountRows() {

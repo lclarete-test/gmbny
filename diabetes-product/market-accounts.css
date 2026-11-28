@@ -12,12 +12,15 @@
   gap:16px;
 }
 .market-accounts .ma-intro h2 { margin:0; color:var(--ink,#20273a); font-size:clamp(19px, 2.15vw, 28px); line-height:1.18; letter-spacing:-.035em; }
+.market-accounts .ma-intro h3 { margin:0; color:var(--ink,#20273a); font-size:clamp(17px, 1.8vw, 23px); line-height:1.2; letter-spacing:-.03em; }
 .market-accounts .ma-intro p { margin:5px 0 0; max-width:55ch; color:var(--muted,#536077); font-size:14px; }
 .market-accounts .ma-total { font-size:clamp(34px, 4.5vw, 61px); letter-spacing:-.065em; line-height:.96; color:#2b2950; white-space:nowrap; }
 .market-accounts .ma-ruler { display:flex; height:9px; margin:23px 0 17px; gap:3px; overflow:hidden; border-radius:8px; }
 .market-accounts .ma-ruler i:first-child { background:var(--ma-violet); flex:306.6; }
 .market-accounts .ma-ruler i:last-child { background:var(--ma-warm); flex:106.3; }
 .market-accounts .ma-columns { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:clamp(20px, 3.4vw, 48px); }
+.market-accounts .ma-template-head { display:grid; grid-template-columns:minmax(0,1fr) 92px 86px; gap:8px; align-items:end; padding:0 0 6px; color:var(--muted,#536077); font-size:10px; line-height:1.25; font-weight:560; }
+.market-accounts .ma-template-head span:nth-child(2),.market-accounts .ma-template-head span:nth-child(3) { text-align:right; }
 .market-accounts .ma-direct,.market-accounts .ma-indirect { min-width:0; }
 .market-accounts .ma-account-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 0 7px; font-weight:700; color:var(--ink,#20273a); line-height:1.25; }
 .market-accounts .ma-account-head>span { display:inline-flex; align-items:center; gap:7px; }
@@ -34,15 +37,20 @@
 .market-accounts summary:hover { color:var(--ma-violet); }
 .market-accounts summary:focus-visible { outline:2px solid var(--ma-violet); outline-offset:2px; }
 .market-accounts .ma-branch { border-top:1px solid var(--ma-rule); }
+.market-accounts .ma-branch>summary { grid-template-columns:9px minmax(0,1fr) 92px 86px; }
 .market-accounts .ma-branch-name,.market-accounts .ma-service-name { min-width:0; }
 .market-accounts .ma-branch-name small,.market-accounts .ma-indirect li small { display:block; font-size:11px; font-weight:450; line-height:1.4; margin-top:3px; color:var(--muted,#536077); }
 .market-accounts .ma-dollars { white-space:nowrap; font-size:14px; line-height:1.36; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink,#20273a); }
+.market-accounts .ma-share { display:block; min-width:0; text-align:right; font-size:13px; line-height:1.25; font-variant-numeric:tabular-nums; color:var(--ink,#20273a); }
+.market-accounts .ma-share>i { display:block; height:4px; margin-top:4px; background:#e6e5ef; border-radius:3px; overflow:hidden; }
+.market-accounts .ma-share>i>i { display:block; height:100%; min-width:1px; background:var(--ma-violet); border-radius:3px; }
 .market-accounts .ma-indirect ul { list-style:none; margin:0; padding:0; }
-.market-accounts .ma-indirect li { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--ma-rule); font-size:13px; line-height:1.36; }
+.market-accounts .ma-indirect li { display:grid; grid-template-columns:minmax(0,1fr) 92px 86px; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--ma-rule); font-size:13px; line-height:1.36; }
 .market-accounts .ma-indirect li b { font-weight:575; }
 .market-accounts .ma-indirect li small { margin-top:1px; }
+.market-accounts .ma-indirect li .ma-dollars { text-align:right; }
 .market-accounts .ma-indirect li.ma-mortality { display:block; padding:0; }
-.market-accounts .ma-mortality summary { padding:8px 0; gap:5px; font-size:13px; }
+.market-accounts .ma-mortality summary { grid-template-columns:9px minmax(0,1fr) 92px 86px; padding:8px 0; gap:5px; font-size:13px; }
 .market-accounts .ma-mortality .ma-table { margin:0 0 8px 14px; }
 .market-accounts .ma-children { margin:0 0 12px 4px; padding-left:12px; border-left:2px solid #dfdcf2; }
 .market-accounts .ma-service { border-top:1px solid #e9edf2; padding:7px 0; }
@@ -77,6 +85,12 @@
   .market-accounts .ma-children { padding-left:7px; margin-left:2px; }
   .market-accounts .ma-examples { margin-left:0; padding:8px; }
   .market-accounts .ma-ruler { margin:14px 0; }
+  .market-accounts .ma-template-head { grid-template-columns:minmax(0,1fr) 66px 72px; gap:5px; }
+  .market-accounts .ma-branch>summary { grid-template-columns:7px minmax(0,1fr) 66px 72px; gap:5px; }
+  .market-accounts .ma-indirect li { grid-template-columns:minmax(0,1fr) 66px 72px; gap:5px; }
+  .market-accounts .ma-mortality summary { grid-template-columns:7px minmax(0,1fr) 66px 72px; }
+  .market-accounts .ma-share { font-size:12px; }
+  .market-accounts .ma-dollars { font-size:13px; }
 }
 @media print {
   .market-accounts .ma-columns { grid-template-columns:1fr; }
@@ -84,3 +98,8 @@
 
 .ma-overlap {max-width:84ch;margin:0 0 18px;color:#465267;font-size:14px;line-height:1.5;}
 .ma-overlap a {color:#493b91;text-underline-offset:3px;font-weight:650;}
+.market-accounts .ma-direct-note { margin:0 0 12px; color:var(--muted,#536077); font-size:12px; line-height:1.45; }
+.market-accounts .treatment-accounts { margin-top:18px; padding-top:16px; border-top:2px solid #d9d6ec; }
+.market-accounts .treatment-accounts .ma-intro { align-items:baseline; }
+.market-accounts .treatment-accounts .ma-intro .ma-total { font-size:clamp(28px, 3.4vw, 46px); }
+.market-accounts .tr-lens-note { margin:14px 0 0; padding-top:10px; border-top:1px solid var(--ma-rule); color:var(--muted,#536077); font-size:11px; line-height:1.45; }

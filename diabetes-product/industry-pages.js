@@ -1,6 +1,6 @@
 import {fdaTimeline,fdaSources,fdaNotes,fdaExportRows} from './fda-timeline.js';
 import {marketAccounts,marketAccountSources,marketAccountNotes,marketAccountRows} from './market-accounts.js';
-import {treatmentAccounts,treatmentAccountSources,treatmentAccountNotes,treatmentAccountRows} from './treatment-accounts.js';
+import {treatmentAccountRows} from './treatment-accounts.js';
 import {glucosePrices,glucosePriceSources,glucosePriceNotes,glucosePriceRows} from './glucose-prices.js';
 import {barList, dataTable, escapeHTML, lineChart, measures, sourcesFooter} from './charts.js';
 import {histories, links, milestones} from './evidence.js';
@@ -34,11 +34,15 @@ const ref = {
   medicaid: 'https://www.medicaid.gov/medicaid/prescription-drugs',
   ks: 'https://www.medicaid.gov/medicaid/spa/downloads/KS-23-0045.pdf',
   nc: 'https://medicaid.ncdhhs.gov/5a-3-nursing-equipment-and-supplies/open'
+  ,novo2025: 'https://www.sec.gov/Archives/edgar/data/353278/000035327826000006/caq42025.htm'
+  ,nchsGlp1: 'https://www.cdc.gov/nchs/products/databriefs/db537.htm'
 };
 
-const firstDrugs = [
-  ['Metformin', '76%', '64%'], ['GLP-1 therapies', '6%', '18%'],
-  ['SGLT2 inhibitors', '4%', '7%'], ['Sulfonylureas', '4%', '2%'], ['DPP-4 inhibitors', '2%', '1%']
+const prescription2025 = [
+  ['GLP-1 class share of diabetes prescriptions', '20.0%', 'Q4 2025'],
+  ['Novo Nordisk share of total monthly prescriptions', '43.0%', 'Q4 2025'],
+  ['Novo Nordisk share of new-to-brand prescriptions', '≈40.0%', 'Q4 2025'],
+  ['Adults with diagnosed diabetes using GLP-1 injectables', '26.5%', '2024 population estimate']
 ];
 const drugDollars = [
   ['Newer noninsulin drugs', 63.0], ['Analog insulin', 29.8], ['Older oral drugs', 6.3], ['Human insulin', 0.8]
@@ -60,10 +64,10 @@ function explanatoryTable(headers, rows, label) {
 }
 
 export function marketOverview() {
-  const prescribing = card('Which medicines people started',
-    '<p class="industry-caption">Share of first glucose-lowering prescriptions in a U.S. claims study of adults with type 2 diabetes.</p>'+
-    dataTable(['Drug family','Jan 2022','May 2023'],firstDrugs,'First-line use in adults with type 2 diabetes')+
-    '<p class="reading">Metformin remained the most common first medicine. In just 16 months, the share starting a GLP-1 therapy tripled.</p>');
+  const prescribing = card('What changed in diabetes prescribing',
+    '<p class="industry-caption">The latest public 2025 signal shows GLP-1 therapies now represent 20.0% of total diabetes prescriptions in the U.S. This is a market-level prescription share, not a first-line treatment rate.</p>'+
+    dataTable(['Measure','Value','Period'],prescription2025,'2025 diabetes prescription and GLP-1 use signals')+
+    '<p class="reading">The earlier 2022–23 first-prescription chart was removed because it mixed a claims cohort with a different denominator. The current view keeps the 2025 market signal separate from the population-use estimate.</p>');
   const drugSpending = card('Which medicines captured spending',
     '<p class="industry-caption">Share of U.S. glucose-lowering medication spending among adults with diabetes, 2022.</p>'+barList(drugDollars)+
     '<p class="reading">Newer noninsulin drugs include GLP-1, SGLT2 and DPP-4 therapies. Average annual drug spending per adult rose from $856 in 2000 to $3,725 in 2022, in constant 2022 dollars.</p>');
@@ -91,11 +95,12 @@ export function marketOverview() {
     '<p class="reading">These 2024 industry estimates count people using both technologies in each product total.</p>');
   const revenue = lineChart({...histories.devices, annual:true, title:'U.S. device sales at Dexcom and Insulet',
     note:'Dexcom then reported $969.8 million in U.S. revenue in Q3 2026, up from $851.9 million in Q3 2025.'});
-  return heading('U.S. diabetes market')+marketAccounts()+treatmentAccounts()+pair(prescribing,drugSpending)+brands+glucosePrices()+
+  return heading('U.S. diabetes market')+marketAccounts()+pair(prescribing,drugSpending)+brands+glucosePrices()+
     pair(allowance,outOfPocket)+delivery+adoption+revenue+
-    sourcesFooter([...marketAccountSources, ...treatmentAccountSources, ...glucosePriceSources,
+    sourcesFooter([...marketAccountSources, ...glucosePriceSources,
       ['HHS · Hospital costs for lower-extremity amputation, table 6-3',ref.amputation],
-      ['First-line glucose-lowering prescriptions in type 2 diabetes · Komodo claims, 2019–23',ref.first],
+      ['Novo Nordisk · Q4 2025 U.S. diabetes prescription volume and market share',ref.novo2025],
+      ['CDC/NCHS Data Brief 537 · GLP-1 injectable use among adults with diagnosed diabetes, 2024',ref.nchsGlp1],
       ['Diabetes Care · U.S. glucose-lowering medication expenditure, 2000–22',ref.drugSpend],
       ['HHS Office of Inspector General · Part D prescriptions and gross spending, tables 2 and 4',ref.partDDrugs],
       ['Roche · Guide Me meter price',ref.meter],['Roche · Guide strip discount terms',ref.strips],
@@ -107,8 +112,8 @@ export function marketOverview() {
       ['Dexcom · 2022 annual filing',links.dex22],['Dexcom · 2025 annual filing',links.dex25],
       ['Insulet · 2022 annual filing',links.omni22],['Insulet · 2024 annual filing',links.omni24],['Insulet · 2025 annual filing',links.omni25],
       ['Dexcom · U.S. Q3 2026 results',sources.dexrev.url]
-    ],[...marketAccountNotes, ...treatmentAccountNotes, ...glucosePriceNotes,
-      'The first-prescription study followed 964,914 adults with type 2 diabetes across the full study period. Its GLP-1 category includes dual GIP/GLP-1 agonist tirzepatide. The five displayed classes are selected examples. The separate national spending study includes all diabetes types. Its newer group includes amylin analogs and certain combinations, and its older group includes metformin and sulfonylureas. Spending shares round to 99.9%.',
+    ],[...marketAccountNotes, ...glucosePriceNotes,
+      'The 2025 prescription signal is reported by Novo Nordisk in its Q4 2025 filing and is not an independent all-payer claims tabulation. The 26.5% estimate comes from CDC/NCHS household interviews for 2024 and measures adults using GLP-1 injectables, not prescription share. These measures are displayed together only when their denominator and period are labeled.',
       'The Medicare Part D audit counted dispensing by selected drug, across covered indications. Gross spending includes ingredient cost and dispensing fees before rebates and other price concessions. These figures quantify Medicare Part D rather than the full U.S. drug market.',
       'Manufacturer prices were checked November 17, 2026. The Roche coupon has eligibility exclusions. Medicare figures cover fee-for-service claims for two FDA device classes. Household figures are actual patient payments for supplies in a separate commercially insured type 1 cohort in 2018. The three price sources cover different products, populations and periods.',
       'The ADA cost model and the AHRQ survey use different populations and attribution methods. Company sales are U.S. geographic or product-line revenues. The user counts are third-party market estimates quoted in an investor presentation. These sources cannot establish total U.S. device revenue or manufacturer market share.'
@@ -153,8 +158,7 @@ export function policyPage() {
 export function industryExportRows() {
   const rows = [
     ...marketAccountRows(), ...treatmentAccountRows(), ...glucosePriceRows(), ...fdaExportRows(),
-    ...firstDrugs.flatMap(([drug,first,last])=>[['Jan 2022',first],['May 2023',last]].map(([date,v])=>
-      ['Industry','First glucose-lowering medicine, type 2',drug+' / '+date,parseFloat(v),'% of first prescriptions in claims cohort',ref.first])),
+    ...prescription2025.map(([measure,value,period])=>['Industry','Diabetes prescribing signal',measure,value.replace('≈',''),period,ref.novo2025]),
     ...drugDollars.map(([name,v])=>['Industry','Glucose-lowering expenditure',name,v,'% of medication spending, U.S. adults with diabetes, 2022',ref.drugSpend]),
     ...partDBrands.flatMap(([name,fills,gross])=>[
       ['Industry','Part D prescription fills',name,fills,'millions of prescriptions, 2023',ref.partDDrugs],

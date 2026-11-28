@@ -232,8 +232,10 @@ function serviceLine(service) {
 
 function costBranch(group) {
   const ages = group.services.map(s => [s.name, '', millions(s.younger), millions(s.older)]);
+  const totalShare = 100 * group.total / 412900;
+  const directShare = 100 * group.total / 306568;
   return '<details class="ma-branch"><summary><span class="ma-branch-name">' + escapeHTML(group.name) +
-    '<small>' + escapeHTML(group.hint) + '</small></span><strong class="ma-dollars">' + millions(group.total, 1) +
+    '<small>' + escapeHTML(group.hint) + ' · ' + directShare.toFixed(1) + '% of direct costs</small></span><span class="ma-share">' + totalShare.toFixed(1) + '%<i aria-hidden="true"><i style="width:' + totalShare + '%"></i></i></span><strong class="ma-dollars">' + millions(group.total, 1) +
     '</strong></summary><div class="ma-children">' + group.services.map(serviceLine).join('') +
     '<details class="ma-age"><summary>Spending by age</summary>' +
     financialTable('National attributable spending by age for ' + group.name.toLowerCase(), ['Service', 'Under 65', '65+'], ages) +
@@ -242,8 +244,9 @@ function costBranch(group) {
 
 export function marketAccounts() {
   const lost = productivity.map(({name, cost, count, unit, causes}) => {
+    const share = 100 * cost / 412900;
     const values = '<span><b>' + escapeHTML(name) + '</b><small>' + compactCount(count) + ' ' + escapeHTML(unit) +
-      '</small></span><strong class="ma-dollars">' + millions(cost, 1) + '</strong>';
+      '</small></span><span class="ma-share">' + share.toFixed(1) + '%<i aria-hidden="true"><i style="width:' + share + '%"></i></i></span><strong class="ma-dollars">' + millions(cost, 1) + '</strong>';
     if (!causes) return '<li>' + values + '</li>';
     const data = causes.map(([cause, dollars, deaths]) => [cause, '', compactCount(deaths), millions(dollars, 1)]);
     return '<li class="ma-mortality"><details><summary>' + values + '</summary>' +
@@ -253,10 +256,11 @@ export function marketAccounts() {
   return '<article class="panel market-accounts"><div class="ma-intro"><div><h2>The economic cost of living with diagnosed diabetes</h2>' +
     '<p>The ADA estimated the extra medical spending and lost productivity attributable to diabetes in the United States in 2022.</p></div><strong class="ma-total">$412.9B</strong></div>' +
     '<div class="ma-ruler" role="group" aria-label="Economic cost in 2022"><i role="button" tabindex="0" data-chart-label="Direct medical costs" data-chart-value="$306.6B · 74.3%" aria-label="Direct medical costs, $306.6 billion, 74.3%"></i><i role="button" tabindex="0" data-chart-label="Lost productivity" data-chart-value="$106.3B · 25.7%" aria-label="Lost productivity, $106.3 billion, 25.7%"></i></div>' +
-    '<p class="ma-overlap">AHRQ measured <a href="#industry/market/treatment">$153.2B in annual treatment payments</a> in 2021–22. Some care appears in both estimates. The studies do not report how much of that $153.2B is included in the economic cost.</p>' +
-    '<div class="ma-columns"><section class="ma-direct"><div class="ma-account-head"><span>Direct medical costs <small>74%</small></span><strong>$306.6B</strong></div>' +
+    '<div class="ma-columns"><section class="ma-direct"><div class="ma-account-head"><span>Direct medical costs <small>74.3% of total</small></span><strong>$306.6B</strong></div>' +
+    '<div class="ma-template-head"><span>Category</span><span>Share of total</span><span>Annual cost<br>(2022 USD)</span></div>' +
     accounts.map(costBranch).join('') + '</section>' +
-    '<section class="ma-indirect"><div class="ma-account-head"><span>Lost productivity <small>26%</small></span><strong>$106.3B</strong></div>' +
+    '<section class="ma-indirect"><div class="ma-account-head"><span>Lost productivity <small>25.7% of total</small></span><strong>$106.3B</strong></div>' +
+    '<div class="ma-template-head"><span>Category</span><span>Share of total</span><span>Annual cost<br>(2022 USD)</span></div>' +
     '<ul>' + lost + '</ul></section></div></article>';
 }
 
