@@ -7,6 +7,7 @@ const element = document.querySelector('#community-map');
 const insets = document.querySelector('.community-insets');
 const status = document.querySelector('#community-status');
 const legend = document.querySelector('#community-legend');
+const organizationPanel = document.querySelector('#community-organizations');
 const locale = document.documentElement.lang;
 const label = (pt, en) => locale === 'en-US' ? en : pt;
 const number = new Intl.NumberFormat(locale);
@@ -33,7 +34,7 @@ const regionalCities = {
 };
 const cache = new Map();
 const insetMaps = [];
-let map, dataLayer, boundaries, national, areas, L, request = 0;
+let map, dataLayer, boundaries, organizationLayer, national, areas, organizations, L, request = 0;
 let level = 'country';
 const isBorough = ({ properties }) => properties.area.startsWith('ny-');
 const areaName = ({ area, name }) => label(statesInPortuguese[area] ?? name, name);
@@ -50,6 +51,48 @@ function getData(file) {
       .catch(error => { cache.delete(file); throw error; }));
   }
   return cache.get(file);
+}
+
+function organizationIcon(kind) {
+  const icon = kind.includes('saúde') ? '✚' : kind === 'ONG' ? '♡' : '✦';
+  return L.divIcon({ className: 'community-organization-marker', html: `<span>${icon}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+}
+
+function organizationPopup(item) {
+  const content = document.createElement('div');
+  const heading = document.createElement('strong');
+  heading.textContent = item.name;
+  const kind = document.createElement('div');
+  kind.textContent = item.kind;
+  const address = document.createElement('div');
+  address.textContent = item.address;
+  const link = document.createElement('a');
+  link.href = item.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = label('Abrir fonte', 'Open source');
+  content.append(heading, kind, address, link);
+  return content;
+}
+
+function addOrganizations() {
+  organizationLayer?.remove();
+  const visible = level === 'country' ? organizations : organizations.filter(item => {
+    if (level === 'borough') return item.area === remembered.borough;
+    return item.state === remembered.state;
+  });
+  organizationLayer = L.layerGroup(visible.map(item => L.marker([item.lat, item.lon], {
+    icon: organizationIcon(item.kind), title: item.name, alt: item.name,
+  }).bindPopup(() => organizationPopup(item)))).addTo(map);
+  organizationPanel.hidden = visible.length === 0;
+  organizationPanel.replaceChildren();
+  if (visible.length) {
+    const heading = document.createElement('strong');
+    heading.textContent = label('Organizações brasileiras e serviços em português', 'Brazilian organizations and Portuguese-language services');
+    const note = document.createElement('span');
+    note.textContent = label('Clique nos pontos para ver o nome, endereço e fonte.', 'Click the points to see the name, address and source.');
+    organizationPanel.append(heading, note);
+  }
 }
 
 // Coordinates are signed, delta-encoded integers with a base-128 variable-length representation.
@@ -171,6 +214,8 @@ function addLabel(group, text, coordinates, className) {
 function choose(next, area = remembered[next]) {
   level = next;
   if (area) remembered[next] = area;
+  if (next === 'borough') remembered.borough = area || remembered.borough;
+  if (next === 'state') remembered.state = area || remembered.state;
   for (const button of levels) button.setAttribute('aria-pressed', button.dataset.level === level);
   render();
 }
@@ -301,17 +346,19 @@ async function render() {
   drawLegend(selectedLevel === 'country');
   if (national) populateSelect();
   try {
-    const [leaflet, overview, neighbors, triState, data] = await Promise.all([
-      import('./assets/leaflet/leaflet.js'), getData('national'), getData('neighbors'), getData('tri-state'),
+    const [leaflet, overview, neighbors, triState, orgData, data] = await Promise.all([
+      import('./assets/leaflet/leaflet.js'), getData('national'), getData('neighbors'), getData('tri-state'), getData('organizations'),
       key ? getData('area-' + key) : null,
     ]);
     if (current !== request) return;
     L = leaflet.default;
+    organizations = orgData;
     national = overview;
     if (!map) mountMap(neighbors, triState);
     populateSelect();
     if (selectedLevel === 'country') displayCountry();
     else displayArea(key, unpackArea(data));
+    addOrganizations();
     status.hidden = true;
   } catch (error) {
     if (current !== request) return;

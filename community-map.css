@@ -201,6 +201,29 @@
   font-size: .57rem;
   color: #1d3644;
 }
+.community-organization-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #9a3f2f;
+  box-shadow: 0 1px 4px #233d4a88;
+  color: #fff;
+  font: 700 15px/1 system-ui, sans-serif;
+}
+.community-organization-marker span {
+  transform: translateY(-1px);
+}
+.community-organizations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .8rem;
+  align-items: baseline;
+  margin: .65rem 0;
+  color: #40586a;
+  font-size: .86rem;
+}
 @media (max-width: 600px) {
   .community-state-label.is-country span {
     display: none;
