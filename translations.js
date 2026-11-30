@@ -1,4 +1,5 @@
 window.gmbTranslations = {
+  "Limites de referência: U.S. Census Bureau e Natural Earth.": "Reference boundaries: U.S. Census Bureau and Natural Earth.",
   "Mapa da comunidade brasileira": "Brazilian Community Map",
   "Resultados": "Results",
   "Estimativas de ascendência brasileira autodeclarada do U.S. Census Bureau.": "Estimates of self-reported Brazilian ancestry from the U.S. Census Bureau.",

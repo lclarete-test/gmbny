@@ -59,3 +59,64 @@
   color: #42576a;
   font-size: .9rem;
 }
+
+#community-map {
+  background: #dcecf4;
+  overflow: hidden;
+}
+.community-state-label span,
+.community-city-label span {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  text-shadow: 1px 1px #fff, -1px -1px #fff, 1px -1px #fff, -1px 1px #fff, 0 0 5px #fff;
+}
+.community-state-label span {
+  color: #546763;
+  font: 700 .72rem/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+}
+.community-state-label.is-active span {
+  color: #1e4054;
+  font-size: .76rem;
+}
+.community-city-label span {
+  color: #243c4b;
+  font: 600 .7rem/1 system-ui, sans-serif;
+  transform: translate(7px, -50%);
+}
+.community-city-label::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #334e60;
+}
+.community-city-label.is-nyc span {
+  font-weight: 800;
+  transform: translate(8px, 4px);
+}
+.community-city-label.is-west span {
+  transform: translate(calc(-100% - 7px), -50%);
+}
+.community-city-label.is-nyc.is-west span {
+  transform: translate(calc(-100% - 8px), 5px);
+}
+.community-city-label.is-nyc::before {
+  background: #a04228;
+}
+.community-map-credit {
+  color: #52677a;
+  font-size: .8rem;
+}
+@media (max-width: 600px) {
+  .community-city-label:not(.is-nyc) span {
+    font-size: .62rem;
+  }
+}
