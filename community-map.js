@@ -43,7 +43,8 @@ const shade = (estimate, scale) => estimate === null ? noData
 
 function getData(file) {
   if (!cache.has(file)) {
-    cache.set(file, fetch(new URL('community-map-data/' + file + '.json.gz', import.meta.url))
+    const filename = file.endsWith('.json') ? file + '.gz' : file + '.json.gz';
+    cache.set(file, fetch(new URL('community-map-data/' + filename, import.meta.url))
       .then(response => {
         if (!response.ok) throw new Error(response.statusText);
         return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
@@ -347,7 +348,7 @@ async function render() {
   if (national) populateSelect();
   try {
     const [leaflet, overview, neighbors, triState, orgData, data] = await Promise.all([
-      import('./assets/leaflet/leaflet.js'), getData('national'), getData('neighbors'), getData('tri-state'), getData('organizations'),
+      import('./assets/leaflet/leaflet.js'), getData('national'), getData('neighbors'), getData('tri-state'), getData('organizations.json'),
       key ? getData('area-' + key) : null,
     ]);
     if (current !== request) return;
