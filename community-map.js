@@ -64,7 +64,8 @@ function organizationPopup(item) {
   const heading = document.createElement('strong');
   heading.textContent = item.name;
   const kind = document.createElement('div');
-  kind.textContent = item.kind;
+  const kindLabels = { 'Igreja': label('Igreja', 'Church'), 'ONG': label('ONG', 'Nonprofit'), 'ONG e saúde': label('ONG e saúde', 'Nonprofit and health service') };
+  kind.textContent = kindLabels[item.kind] || item.kind;
   const address = document.createElement('div');
   address.textContent = item.address;
   const link = document.createElement('a');
