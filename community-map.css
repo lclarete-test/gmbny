@@ -1,0 +1,61 @@
+.census-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid #ccd8e4;
+}
+.census-tabs button {
+  padding: .75rem 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: #234760;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.census-tabs [aria-selected="true"] {
+  border-bottom-color: #17628a;
+  color: #124768;
+  font-weight: 700;
+}
+.community-controls {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+.community-controls select {
+  max-width: 100%;
+  padding: .45rem .7rem;
+  font: inherit;
+}
+#community-map {
+  height: clamp(340px, 62vh, 680px);
+  z-index: 0;
+  border: 1px solid #ccd8e4;
+  border-radius: .5rem;
+  background: #edf3f7;
+}
+#community-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+  margin: .75rem 0;
+}
+#community-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+#community-legend i {
+  width: .9rem;
+  height: .9rem;
+  border: 1px solid #647688;
+  border-radius: .15rem;
+}
+.community-source {
+  color: #42576a;
+  font-size: .9rem;
+}
