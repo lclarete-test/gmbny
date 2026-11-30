@@ -21,12 +21,84 @@ const classes = [
 classes[0].text = number.format(1000) + '+';
 const noData = { color: '#a5a7ad', text: unavailable };
 const cache = new Map();
-let map, layer, selection = 0;
+let map, layer, context, selection = 0;
+const stateCodes = { ny: 'NY', nj: 'NJ', ct: 'CT' };
+const stateLabels = [
+  ['CA', 45.72, -75.18], ['NY', 43.78, -75.28], ['NJ', 39.96, -74.5],
+  ['CT', 41.91, -73.05], ['PA', 41.23, -76.72], ['VT', 44.03, -72.72],
+  ['MA', 42.38, -72.29], ['RI', 41.76, -71.48], ['NH', 43.61, -71.57],
+  ['DE', 39.16, -75.51], ['MD', 39.16, -76.85],
+];
+const cities = {
+  ny: [['Buffalo', 42.89, -78.88], ['Rochester', 43.16, -77.61],
+    ['Syracuse', 43.05, -76.15], ['Albany', 42.65, -73.76]],
+  nj: [['Newark', 40.74, -74.17], ['Trenton', 40.22, -74.77],
+    ['Philadelphia', 39.95, -75.16], ['Atlantic City', 39.36, -74.44]],
+  ct: [['Hartford', 41.76, -72.67], ['New Haven', 41.31, -72.92],
+    ['Bridgeport', 41.18, -73.19], ['Providence', 41.82, -71.41]],
+};
+
+async function fetchGeography(file) {
+  const response = await fetch(new URL('community-map-data/' + file + '.json.gz', import.meta.url));
+  if (!response.ok) throw new Error(response.statusText);
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+}
+
+function addLabel(L, group, text, latitude, longitude, className) {
+  const caption = document.createElement('span');
+  caption.textContent = text;
+  L.marker([latitude, longitude], {
+    pane: 'placeLabels', interactive: false, keyboard: false,
+    icon: L.divIcon({ className, html: caption, iconSize: [0, 0] }),
+  }).addTo(group);
+}
+
+function drawContext(L, data, state) {
+  const active = stateCodes[state];
+  const background = L.geoJSON(data, {
+    pane: 'stateLand', interactive: false,
+    style: ({ properties }) => ({
+      fillColor: properties.code === active ? '#f9fbfc' : '#eef0e6',
+      fillOpacity: 1, stroke: false,
+    }),
+  });
+  const borders = L.geoJSON(data, {
+    pane: 'stateBorders', interactive: false,
+    style: ({ properties }) => ({
+      color: properties.code === active ? '#27485d' : '#778884',
+      weight: properties.code === active ? 1.7 : 0.9,
+      fill: false,
+    }),
+  });
+  const labels = L.layerGroup();
+  const nearbyLabels = {
+    nj: { NY: [41.43, -74.08], PA: [40.52, -75.24] },
+    ct: { NY: [41.48, -73.96] },
+  };
+  for (const [code, defaultLat, defaultLng] of stateLabels) {
+    const [lat, lng] = nearbyLabels[state]?.[code] ?? [defaultLat, defaultLng];
+    const text = code === 'CA' ? label('Canadá', 'Canada')
+      : code === active ? stateSelect.selectedOptions[0].text : code;
+    addLabel(L, labels, text, lat, lng, 'community-state-label' + (code === active ? ' is-active' : ''));
+  }
+  for (const [name, lat, lng] of cities[state]) {
+    const side = name === 'Philadelphia' ? ' is-west' : '';
+    addLabel(L, labels, name, lat, lng, 'community-city-label' + side);
+  }
+  addLabel(L, labels, label('Nova York (cidade)', 'New York City'), 40.713, -74.006,
+    'community-city-label is-nyc' + (state === 'nj' ? ' is-west' : ''));
+  return L.layerGroup([background, borders, labels]);
+}
 
 function loadMap() {
   return import('./assets/leaflet/leaflet.js').then(({ default: L }) => {
     if (!map) {
       map = L.map(mapElement, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, attributionControl: false });
+      for (const [name, zIndex] of [['stateLand', 350], ['stateBorders', 450], ['placeLabels', 460]]) {
+        const pane = map.createPane(name);
+        pane.style.zIndex = zIndex;
+        pane.style.pointerEvents = 'none';
+      }
       L.control.zoom({ zoomInTitle: label('Aproximar', 'Zoom in'),
         zoomOutTitle: label('Afastar', 'Zoom out') }).addTo(map);
     }
@@ -65,31 +137,30 @@ async function renderState() {
   status.hidden = false;
   status.textContent = label('Carregando o mapa…', 'Loading map…');
   layer?.remove();
+  context?.remove();
   try {
     const L = await loadMap();
-    if (!cache.has(state)) {
-      cache.set(state, fetch(new URL('community-map-data/' + state + '.json.gz', import.meta.url))
-        .then(response => {
-          if (!response.ok) throw new Error(response.statusText);
-          return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-        })
-        .catch(error => {
-          cache.delete(state);
+    for (const file of [state, 'context']) {
+      if (!cache.has(file)) {
+        cache.set(file, fetchGeography(file).catch(error => {
+          cache.delete(file);
           throw error;
         }));
+      }
     }
-    const data = await cache.get(state);
+    const [data, base] = await Promise.all([cache.get(state), cache.get('context')]);
     if (current !== selection) return;
+    context = drawContext(L, base, state).addTo(map);
     layer = L.geoJSON(data, {
       style: ({ properties: { ancestry } }) => ({
         fillColor: (ancestry === null ? noData : classes.find(entry => ancestry >= entry.min)).color,
         fillOpacity: 1,
-        color: '#62798a',
-        weight: .6,
+        color: '#7790a2',
+        weight: .45,
       }),
       onEachFeature: ({ properties }, area) => area.bindPopup(() => popup(properties)),
     }).addTo(map);
-    map.invalidateSize().fitBounds(data.bounds, { padding: [12, 12], animate: false });
+    map.invalidateSize().fitBounds(data.bounds, { padding: [34, 30], animate: false });
     status.hidden = true;
   } catch (error) {
     if (current !== selection) return;
