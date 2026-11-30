@@ -330,6 +330,7 @@ window.gmbTranslations = {
   "Média mensal de buscas, expressa como volume por categoria.": "Average monthly search volume by category.",
   "23 regiões distintas, com um único valor de pescoço nos gráficos.": "23 distinct regions. The charts use a single value for the neck.",
   "Período e data da extração": "Period and extraction date",
+  "2025; janeiro de 2025 a julho de 2026.": "2025; January 2025 through July 2026.",
   "Não informados nas referências disponíveis.": "Unavailable in the supplied references.",
   "Português.": "Portuguese.",
   "Ilustração anatômica": "Anatomical illustration",
