@@ -1,4 +1,9 @@
 window.gmbTranslations = {
+  "Mapa da comunidade brasileira": "Brazilian Community Map",
+  "Resultados": "Results",
+  "Estimativas de ascendência brasileira autodeclarada do U.S. Census Bureau.": "Estimates of self-reported Brazilian ancestry from the U.S. Census Bureau.",
+  "American Community Survey 2020–2024, tabela B04006": "American Community Survey 2020–2024, table B04006",
+  ". Os limites das ZCTAs de 2020 aproximam os ZIP codes. As estimativas e porcentagens se referem à ZCTA inteira, inclusive quando ela cruza a divisa estadual.": ". 2020 ZCTA boundaries approximate ZIP codes. Estimates and percentages cover the entire ZCTA, including areas that cross state lines.",
   "Inovação Social e Digital": "Social and Digital Innovation",
   "Inteligência em Saúde": "Health Intelligence",
   "Overview": "Overview",
