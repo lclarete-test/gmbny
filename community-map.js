@@ -1,35 +1,29 @@
 const tabs = [...document.querySelectorAll('.census-tabs [role="tab"]')];
-const stateSelect = document.querySelector('#community-state');
-const mapElement = document.querySelector('#community-map');
+const levels = [...document.querySelectorAll('.community-levels button')];
+const select = document.querySelector('#community-area');
+const control = document.querySelector('.community-area-control');
+const summary = document.querySelector('#community-summary');
+const element = document.querySelector('#community-map');
+const insets = document.querySelector('.community-insets');
 const status = document.querySelector('#community-status');
 const legend = document.querySelector('#community-legend');
-const english = document.documentElement.lang === 'en-US';
 const locale = document.documentElement.lang;
-const label = (pt, en) => english ? en : pt;
+const label = (pt, en) => locale === 'en-US' ? en : pt;
 const number = new Intl.NumberFormat(locale);
 const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
 const unavailable = label('Sem estimativa', 'Estimate unavailable');
-const classes = [
-  { min: 1000, color: '#08306b', text: '1,000+' },
-  { min: 500, color: '#1764ab', text: '500–999' },
-  { min: 250, color: '#3182bd', text: '250–499' },
-  { min: 100, color: '#6baed6', text: '100–249' },
-  { min: 25, color: '#9ecae1', text: '25–99' },
-  { min: 1, color: '#c6dbef', text: '1–24' },
-  { min: 0, color: '#ffffff', text: '0' },
-];
-classes[0].text = number.format(1000) + '+';
-const noData = { color: '#a5a7ad', text: unavailable };
-const cache = new Map();
-let map, layer, context, selection = 0;
-const stateCodes = { ny: 'NY', nj: 'NJ', ct: 'CT' };
-const stateLabels = [
-  ['CA', 45.72, -75.18], ['NY', 43.78, -75.28], ['NJ', 39.96, -74.5],
-  ['CT', 41.91, -73.05], ['PA', 41.23, -76.72], ['VT', 44.03, -72.72],
-  ['MA', 42.38, -72.29], ['RI', 41.76, -71.48], ['NH', 43.61, -71.57],
-  ['DE', 39.16, -75.51], ['MD', 39.16, -76.85],
-];
-const cities = {
+const colors = ['#fff', '#e0ebf6', '#bdd8ec', '#82b8da', '#428fc4', '#1b60a3', '#08306b'];
+const noData = '#9399a1';
+const zipScale = [0, 1, 25, 100, 250, 500, 1000];
+const stateScale = [0, 1, 1000, 5000, 15000, 35000, 75000];
+const remembered = { state: 'ny', borough: 'ny-061' };
+const statesInPortuguese = {
+  ny: 'Nova York', nj: 'Nova Jersey', nm: 'Novo México', nc: 'Carolina do Norte',
+  sc: 'Carolina do Sul', nd: 'Dakota do Norte', sd: 'Dakota do Sul', hi: 'Havaí',
+  ca: 'Califórnia', pa: 'Pensilvânia', fl: 'Flórida', va: 'Virgínia', wv: 'Virgínia Ocidental',
+  dc: 'Distrito de Colúmbia', la: 'Luisiana', ms: 'Mississippi',
+};
+const regionalCities = {
   ny: [['Buffalo', 42.89, -78.88], ['Rochester', 43.16, -77.61],
     ['Syracuse', 43.05, -76.15], ['Albany', 42.65, -73.76]],
   nj: [['Newark', 40.74, -74.17], ['Trenton', 40.22, -74.77],
@@ -37,135 +31,292 @@ const cities = {
   ct: [['Hartford', 41.76, -72.67], ['New Haven', 41.31, -72.92],
     ['Bridgeport', 41.18, -73.19], ['Providence', 41.82, -71.41]],
 };
+const cache = new Map();
+const insetMaps = [];
+let map, dataLayer, boundaries, national, areas, L, request = 0;
+let level = 'country';
+const isBorough = ({ properties }) => properties.area.startsWith('ny-');
+const areaName = ({ area, name }) => label(statesInPortuguese[area] ?? name, name);
+const shade = (estimate, scale) => estimate === null ? noData
+  : colors[scale.findLastIndex(min => estimate >= min)];
 
-async function fetchGeography(file) {
-  const response = await fetch(new URL('community-map-data/' + file + '.json.gz', import.meta.url));
-  if (!response.ok) throw new Error(response.statusText);
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+function getData(file) {
+  if (!cache.has(file)) {
+    cache.set(file, fetch(new URL('community-map-data/' + file + '.json.gz', import.meta.url))
+      .then(response => {
+        if (!response.ok) throw new Error(response.statusText);
+        return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+      })
+      .catch(error => { cache.delete(file); throw error; }));
+  }
+  return cache.get(file);
 }
 
-function addLabel(L, group, text, latitude, longitude, className) {
+// Coordinates are signed, delta-encoded integers with a base-128 variable-length representation.
+function unpackArea({ bounds, unit, records, geometry }) {
+  const bytes = atob(geometry);
+  let offset = 0;
+  function read() {
+    let result = 0;
+    let shift = 0;
+    let byte;
+    do {
+      byte = bytes.charCodeAt(offset++);
+      result |= (byte & 127) << shift;
+      shift += 7;
+    } while (byte & 128);
+    return result;
+  }
+  function delta() {
+    const value = read();
+    return (value >>> 1) ^ -(value & 1);
+  }
+  const features = records.map(([zip, ancestry, population]) => {
+    const coordinates = Array.from({ length: read() }, () =>
+      Array.from({ length: read() }, () => {
+        let x = 0;
+        let y = 0;
+        return Array.from({ length: read() }, () => {
+          x += delta();
+          y += delta();
+          return [x / unit, y / unit];
+        });
+      }));
+    return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates },
+      properties: { zip, ancestry, population } };
+  });
+  return { type: 'FeatureCollection', bounds, features };
+}
+
+function drawLegend(country) {
+  const scale = country ? stateScale : zipScale;
+  legend.replaceChildren(country ? label('Moradores estimados por estado', 'Estimated residents by state')
+    : label('Moradores estimados por ZIP code', 'Estimated residents by ZIP code'));
+  function entry(color, text) {
+    const item = document.createElement('span');
+    const swatch = document.createElement('i');
+    swatch.style.backgroundColor = color;
+    item.append(swatch, text);
+    legend.append(item);
+  }
+  scale.forEach((min, i) => {
+    const max = scale[i + 1] - 1;
+    const text = i === scale.length - 1 ? number.format(min) + '+'
+      : min === max ? number.format(min) : number.format(min) + '–' + number.format(max);
+    entry(colors[i], text);
+  });
+  entry(noData, unavailable);
+}
+
+function figures({ ancestry, population }) {
+  const estimate = ancestry === null ? unavailable : number.format(ancestry);
+  const ratio = ancestry !== null && population > 0 ? ancestry / population : null;
+  const share = ratio === null ? unavailable : ratio > 0 && ratio < .0001
+    ? '<' + percent.format(.0001) : percent.format(ratio);
+  return { estimate, share };
+}
+
+function popup(properties) {
+  const { estimate, share } = figures(properties);
+  const content = document.createElement('div');
+  const heading = document.createElement('strong');
+  heading.textContent = 'ZIP code ' + properties.zip;
+  const count = document.createElement('div');
+  count.textContent = label('Moradores de ascendência brasileira', 'Residents reporting Brazilian ancestry') + ': ' + estimate;
+  const proportion = document.createElement('div');
+  proportion.textContent = label('Parcela da população local', 'Share of local population') + ': ' + share;
+  content.append(heading, count, proportion);
+  return content;
+}
+
+function showSummary(name, properties) {
+  const { estimate, share } = figures(properties);
+  const heading = document.createElement('strong');
+  heading.textContent = name;
+  const stats = document.createElement('span');
+  stats.textContent = label('Ascendência brasileira', 'Brazilian ancestry') + ': ' + estimate +
+    ' · ' + share + ' ' + label('da população', 'of the population');
+  summary.replaceChildren(heading, stats);
+}
+
+function mountMap(neighbors, triState) {
+  map = L.map(element, { scrollWheelZoom: false, zoomSnap: .25, zoomControl: false, attributionControl: false });
+  for (const [name, zIndex] of [['land', 350], ['borders', 450], ['labels', 460]]) {
+    const pane = map.createPane(name);
+    pane.style.zIndex = zIndex;
+    pane.style.pointerEvents = 'none';
+  }
+  L.control.zoom({ zoomInTitle: label('Aproximar', 'Zoom in'), zoomOutTitle: label('Afastar', 'Zoom out') }).addTo(map);
+  L.geoJSON(neighbors, { pane: 'land', interactive: false, style: {
+    fillColor: '#eef0e6', fillOpacity: 1, color: '#83968f', weight: .7,
+  } }).addTo(map);
+
+  const states = national.features.filter(feature => !isBorough(feature));
+  const detailed = new Map(triState.features.map(feature => [feature.properties.area, feature]));
+  L.geoJSON(states.map(feature => detailed.get(feature.properties.area) ?? feature), { pane: 'land', interactive: false, style: {
+    fillColor: '#f0f1e9', fillOpacity: 1, color: '#7b8d91', weight: .8,
+  } }).addTo(map);
+  areas = new Map(national.features.map(feature => [feature.properties.area, feature]));
+}
+
+function addLabel(group, text, coordinates, className) {
   const caption = document.createElement('span');
   caption.textContent = text;
-  L.marker([latitude, longitude], {
-    pane: 'placeLabels', interactive: false, keyboard: false,
+  L.marker(coordinates, {
+    pane: 'labels', interactive: false, keyboard: false,
     icon: L.divIcon({ className, html: caption, iconSize: [0, 0] }),
   }).addTo(group);
 }
 
-function drawContext(L, data, state) {
-  const active = stateCodes[state];
-  const background = L.geoJSON(data, {
-    pane: 'stateLand', interactive: false,
-    style: ({ properties }) => ({
-      fillColor: properties.code === active ? '#f9fbfc' : '#eef0e6',
-      fillOpacity: 1, stroke: false,
-    }),
-  });
-  const borders = L.geoJSON(data, {
-    pane: 'stateBorders', interactive: false,
-    style: ({ properties }) => ({
-      color: properties.code === active ? '#27485d' : '#778884',
-      weight: properties.code === active ? 1.7 : 0.9,
-      fill: false,
-    }),
-  });
-  const labels = L.layerGroup();
-  const nearbyLabels = {
-    nj: { NY: [41.43, -74.08], PA: [40.52, -75.24] },
-    ct: { NY: [41.48, -73.96] },
-  };
-  for (const [code, defaultLat, defaultLng] of stateLabels) {
-    const [lat, lng] = nearbyLabels[state]?.[code] ?? [defaultLat, defaultLng];
-    const text = code === 'CA' ? label('Canadá', 'Canada')
-      : code === active ? stateSelect.selectedOptions[0].text : code;
-    addLabel(L, labels, text, lat, lng, 'community-state-label' + (code === active ? ' is-active' : ''));
-  }
-  for (const [name, lat, lng] of cities[state]) {
-    const side = name === 'Philadelphia' ? ' is-west' : '';
-    addLabel(L, labels, name, lat, lng, 'community-city-label' + side);
-  }
-  addLabel(L, labels, label('Nova York (cidade)', 'New York City'), 40.713, -74.006,
-    'community-city-label is-nyc' + (state === 'nj' ? ' is-west' : ''));
-  return L.layerGroup([background, borders, labels]);
+function choose(next, area = remembered[next]) {
+  level = next;
+  if (area) remembered[next] = area;
+  for (const button of levels) button.setAttribute('aria-pressed', button.dataset.level === level);
+  render();
 }
 
-function loadMap() {
-  return import('./assets/leaflet/leaflet.js').then(({ default: L }) => {
-    if (!map) {
-      map = L.map(mapElement, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, attributionControl: false });
-      for (const [name, zIndex] of [['stateLand', 350], ['stateBorders', 450], ['placeLabels', 460]]) {
-        const pane = map.createPane(name);
-        pane.style.zIndex = zIndex;
-        pane.style.pointerEvents = 'none';
-      }
-      L.control.zoom({ zoomInTitle: label('Aproximar', 'Zoom in'),
-        zoomOutTitle: label('Afastar', 'Zoom out') }).addTo(map);
+function openInsets() {
+  insets.hidden = false;
+  if (!insetMaps.length) {
+    for (const key of ['ak', 'hi']) {
+      const feature = areas.get(key);
+      const tile = document.createElement('div');
+      tile.className = 'community-inset';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = areaName(feature.properties);
+      button.addEventListener('click', () => choose('state', key));
+      const preview = document.createElement('div');
+      preview.setAttribute('aria-hidden', 'true');
+      tile.append(preview, button);
+      insets.append(tile);
+      const inset = L.map(preview, {
+        zoomControl: false, attributionControl: false, boxZoom: false, keyboard: false,
+        dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, zoomSnap: 0,
+      });
+      const marker = L.geoJSON(feature, {
+        interactive: false,
+        style: { fillColor: shade(feature.properties.ancestry, stateScale), fillOpacity: 1, color: '#627d8a', weight: .65 },
+      }).addTo(inset);
+      insetMaps.push([inset, marker.getBounds()]);
     }
-    return L;
-  });
+  }
+  for (const [inset, bounds] of insetMaps) {
+    inset.invalidateSize().fitBounds(bounds, { padding: [5, 4], animate: false });
+  }
 }
 
-legend.append(label('Moradores estimados', 'Estimated residents'));
-for (const entry of [...classes].reverse().concat(noData)) {
-  const item = document.createElement('span');
-  const swatch = document.createElement('i');
-  swatch.style.backgroundColor = entry.color;
-  item.append(swatch, entry.text);
-  legend.append(item);
+function populateSelect() {
+  control.hidden = level === 'country';
+  if (control.hidden) return;
+  const borough = level === 'borough';
+  const features = national.features.filter(feature => isBorough(feature) === borough);
+  features.sort((a, b) => areaName(a.properties).localeCompare(areaName(b.properties), locale));
+  document.querySelector('#community-area-label').textContent = borough
+    ? label('Borough de Nova York', 'NYC borough') : label('Estado ou DC', 'State or DC');
+  select.replaceChildren(...features.map(({ properties }) => new Option(areaName(properties), properties.area)));
+  select.value = remembered[level];
 }
 
-function popup({ zip, ancestry, population }) {
-  const content = document.createElement('div');
-  const heading = document.createElement('strong');
-  heading.textContent = 'ZIP code ' + zip;
-  const estimate = document.createElement('div');
-  estimate.textContent = label('Moradores de ascendência brasileira', 'Residents reporting Brazilian ancestry') +
-    ': ' + (ancestry === null ? unavailable : number.format(ancestry));
-  const share = document.createElement('div');
-  const ratio = ancestry !== null && population > 0 ? ancestry / population : null;
-  const formatted = ratio > 0 && ratio < .0001 ? '<' + percent.format(.0001) : percent.format(ratio);
-  share.textContent = label('Parcela da população local', 'Share of local population') +
-    ': ' + (ratio === null ? unavailable : formatted);
-  content.append(heading, estimate, share);
-  return content;
+function displayCountry() {
+  const states = national.features.filter(feature => !isBorough(feature));
+  dataLayer = L.geoJSON(states, {
+    style: ({ properties }) => ({
+      fillColor: shade(properties.ancestry, stateScale), fillOpacity: 1, color: '#728991', weight: .85,
+    }),
+    onEachFeature: ({ properties }, path) => {
+      const { estimate } = figures(properties);
+      const tooltip = document.createElement('span');
+      tooltip.textContent = areaName(properties) + ' · ' + estimate;
+      path.bindTooltip(tooltip, { sticky: true });
+      path.on('click', () => choose('state', properties.area));
+    },
+  }).addTo(map);
+  boundaries = L.layerGroup().addTo(map);
+  for (const { properties } of states) {
+    addLabel(boundaries, properties.area.toUpperCase(), properties.center, 'community-state-label is-country');
+  }
+  map.invalidateSize().fitBounds([[24.4, -125], [49.4, -66.8]], { paddingTopLeft: [18, 18], paddingBottomRight: [18, 84], animate: false });
+  openInsets();
+  showSummary(label('Estados Unidos', 'United States'), national);
 }
 
-async function renderState() {
-  const state = stateSelect.value;
-  const current = ++selection;
+function displayArea(key, data) {
+  const feature = areas.get(key);
+  const borough = isBorough(feature);
+  const related = national.features.filter(item => isBorough(item));
+  boundaries = L.layerGroup().addTo(map);
+  if (borough || key === 'ny') {
+    L.geoJSON(related, {
+      pane: 'borders', interactive: false, style: ({ properties }) => ({
+        color: '#415c6b', weight: properties.area === key ? 2.4 : 1, fill: false,
+        dashArray: properties.area === key ? null : '4 3',
+      }),
+    }).addTo(boundaries);
+  }
+  if (borough) {
+    for (const { properties } of related) {
+      addLabel(boundaries, properties.name, properties.center,
+        'community-state-label' + (properties.area === key ? ' is-active' : ''));
+    }
+  }
+  if (!borough) {
+    for (const { properties } of national.features.filter(item => !isBorough(item))) {
+      addLabel(boundaries, properties.area.toUpperCase(), properties.center, 'community-state-label');
+    }
+    if (regionalCities[key]) {
+      for (const [name, lat, lng] of regionalCities[key]) {
+        addLabel(boundaries, name, [lat, lng], 'community-city-label' +
+          (name === 'Philadelphia' ? ' is-west' : ''));
+      }
+      addLabel(boundaries, label('Nova York (cidade)', 'New York City'), [40.713, -74.006],
+        'community-city-label is-nyc' + (key === 'nj' ? ' is-west' : ''));
+    }
+  }
+  if (!borough) {
+    L.geoJSON(feature, { pane: 'borders', interactive: false,
+      style: { color: '#2b4d64', weight: 1.6, fill: false },
+    }).addTo(boundaries);
+  }
+  dataLayer = L.geoJSON(data, {
+    style: ({ properties }) => ({
+      fillColor: shade(properties.ancestry, zipScale), fillOpacity: 1, color: '#7790a2', weight: .55,
+    }),
+    onEachFeature: ({ properties }, area) => area.bindPopup(() => popup(properties)),
+  }).addTo(map);
+  map.invalidateSize().fitBounds(data.bounds, { padding: [32, 30], animate: false });
+  showSummary(areaName(feature.properties), feature.properties);
+}
+
+async function render() {
+  const current = ++request;
+  const selectedLevel = level;
+  const key = remembered[level];
   status.hidden = false;
   status.textContent = label('Carregando o mapa…', 'Loading map…');
-  layer?.remove();
-  context?.remove();
+  summary.replaceChildren();
+  insets.hidden = true;
+  dataLayer?.remove();
+  boundaries?.remove();
+  drawLegend(selectedLevel === 'country');
+  if (national) populateSelect();
   try {
-    const L = await loadMap();
-    for (const file of [state, 'context']) {
-      if (!cache.has(file)) {
-        cache.set(file, fetchGeography(file).catch(error => {
-          cache.delete(file);
-          throw error;
-        }));
-      }
-    }
-    const [data, base] = await Promise.all([cache.get(state), cache.get('context')]);
-    if (current !== selection) return;
-    context = drawContext(L, base, state).addTo(map);
-    layer = L.geoJSON(data, {
-      style: ({ properties: { ancestry } }) => ({
-        fillColor: (ancestry === null ? noData : classes.find(entry => ancestry >= entry.min)).color,
-        fillOpacity: 1,
-        color: '#7790a2',
-        weight: .45,
-      }),
-      onEachFeature: ({ properties }, area) => area.bindPopup(() => popup(properties)),
-    }).addTo(map);
-    map.invalidateSize().fitBounds(data.bounds, { padding: [34, 30], animate: false });
+    const [leaflet, overview, neighbors, triState, data] = await Promise.all([
+      import('./assets/leaflet/leaflet.js'), getData('national'), getData('neighbors'), getData('tri-state'),
+      key ? getData('area-' + key) : null,
+    ]);
+    if (current !== request) return;
+    L = leaflet.default;
+    national = overview;
+    if (!map) mountMap(neighbors, triState);
+    populateSelect();
+    if (selectedLevel === 'country') displayCountry();
+    else displayArea(key, unpackArea(data));
     status.hidden = true;
   } catch (error) {
-    if (current !== selection) return;
-    status.textContent = label('Não foi possível carregar o mapa. Selecione um estado para tentar novamente.',
-      'The map could not load. Select a state to try again.');
+    if (current !== request) return;
+    status.textContent = label('Não foi possível carregar o mapa. Escolha uma vista para tentar novamente.',
+      'The map could not load. Choose a view to try again.');
     console.error(error);
   }
 }
@@ -177,9 +328,8 @@ function activate(tab) {
     button.tabIndex = active ? 0 : -1;
     document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
   }
-  if (tab.id === 'community-tab') renderState();
+  if (tab.id === 'community-tab') render();
 }
-
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {
     if (tab.getAttribute('aria-selected') !== 'true') activate(tab);
@@ -192,9 +342,11 @@ tabs.forEach((tab, index) => {
     activate(tabs[next]);
   });
 });
-stateSelect.addEventListener('change', renderState);
+for (const button of levels) button.addEventListener('click', () => choose(button.dataset.level));
+select.addEventListener('change', () => choose(level, select.value));
 window.addEventListener('resize', () => {
-  if (layer && !document.querySelector('#community-panel').hidden) {
+  if (map && !document.querySelector('#community-panel').hidden) {
     map.invalidateSize();
+    if (level === 'country' && !insets.hidden) openInsets();
   }
 });
