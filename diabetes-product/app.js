@@ -8,7 +8,7 @@ import {stateGeography,stateDemographics,hasStateLayer} from './geography.js';
 import {comparisonHistory,statusDetails,glucoseExportRows} from './glucose-overview.js';
 import {glucoseStatus,labTrend} from './national-glucose.js';
 import {introduction,clinicalProfile,amputationHistory,crisisHistory} from './clinical.js';
-import {researchOverview} from './research-overview.js?v=20261207a';
+import {researchOverview} from './research-overview.js?v=20261207b';
 import {spendingMap,stateCostExportRows} from './spending-map.js';
 import {healthcare,medicaidTrend,healthcarePaymentRows} from './healthcare.js';
 import {cgmHistory,cgmMedicare} from './audience.js';
@@ -73,7 +73,7 @@ async function loadData(keys=Object.keys(assetPaths)){
   }));
 }
 const pages={
-  intro:[researchOverview],science:[()=>introduction().replace('<h1>Diabetes in the United States</h1>','<h1>Diabetes science and prevention</h1>')],comorbidities:[()=>clinicalProfile(data.nhis),'nhis'],epidemiology:[()=>epidemiology(data,view),'svg','states','profiles','nhis','conditions','type1Counts','typeDetail','stateTotals','caseMap'],
+  intro:[()=>researchOverview(data),'nhis','svg','stateTotals'],science:[()=>introduction().replace('<h1>Diabetes in the United States</h1>','<h1>Diabetes science and prevention</h1>')],comorbidities:[()=>clinicalProfile(data.nhis),'nhis'],epidemiology:[()=>epidemiology(data,view),'svg','states','profiles','nhis','conditions','type1Counts','typeDetail','stateTotals','caseMap'],
   healthcare:[()=>healthcare(data,view),'svg','coverage','stateCosts'],'healthcare/public':[publicCoverage],'healthcare/private':[privateCoverage],'healthcare/policy':[policyPage],audience:[ecosystemPage],
   'patients/profile':[()=>patientProfile(data.nhis,data.segments,view),'nhis','segments'],
   'patients/journey':[()=>patientJourney(data.nhis),'nhis'],'patients/routine':[()=>patientRoutines(data.nhis),'nhis'],
