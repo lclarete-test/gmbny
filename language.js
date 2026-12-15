@@ -5,7 +5,65 @@
   try { saved = localStorage.getItem(key); } catch {}
   const language = (url.searchParams.get("lang") || saved) === "en" ? "en" : "pt";
   document.documentElement.lang = language === "en" ? "en-US" : "pt-BR";
-  const dictionary = window.gmbTranslations || {};
+  const dictionary = Object.assign({}, window.gmbTranslations || {}, {
+  "Equipe": "Team",
+  "Comitê de Inovação Social e Digital · Grupo Mulheres do Brasil Nova York": "Social and Digital Innovation Committee · Grupo Mulheres do Brasil New York",
+  "Coordenação Geral": "Committee Leadership",
+  "Planejamento estratégico": "Strategic planning",
+  "Definição de prioridades, metas e cronograma": "Define priorities, goals and timelines",
+  "Coordenação das frentes de trabalho": "Coordinate workstreams",
+  "Supervisão da implementação e dos resultados": "Oversee implementation and outcomes",
+  "Frentes de trabalho": "Workstreams",
+  "Dados e Avaliação": "Data & Evaluation",
+  "Atualizar o painel de monitoramento": "Maintain the monitoring dashboard",
+  "Definir indicadores de desempenho": "Define performance indicators",
+  "Organizar e validar os dados coletados": "Organize and validate collected data",
+  "Monitorar adesão e participação": "Monitor adherence and engagement",
+  "Medir o impacto do programa": "Evaluate program impact",
+  "Elaborar relatórios de resultados": "Prepare outcomes reports",
+  "Metodologias": "Methodology",
+  "Criar protocolos operacionais": "Develop operational protocols",
+  "Desenvolver fichas de avaliação dos participantes": "Develop participant assessment tools",
+  "Padronizar instrumentos e processos de coleta": "Standardize data collection tools and processes",
+  "Estruturar o acompanhamento dos participantes": "Design participant monitoring processes",
+  "Propor melhorias metodológicas": "Identify methodological improvements",
+  "Planejamento em Saúde": "Health Planning",
+  "Orientar a estratégia de saúde pública": "Advise on public health strategy",
+  "Identificar necessidades da população imigrante": "Identify immigrant health needs",
+  "Apoiar a elaboração de conteúdos técnicos para os participantes": "Support the development of technical content for participants",
+  "Orientar a adequação cultural das intervenções": "Advise on culturally appropriate interventions",
+  "Apoiar o planejamento de novas iniciativas": "Support the planning of new initiatives",
+  "Operações e Desenvolvimento Institucional": "Operations & Institutional Development",
+  "Posição em aberto": "Open position",
+  "Responsabilidade temporária: Lívia Clarete": "Interim lead: Lívia Clarete",
+  "Grants e financiamento": "Grants & funding",
+  "Parcerias institucionais": "Institutional partnerships",
+  "Operações e implementação da primeira turma do DPP": "Operations and implementation of the first DPP cohort",
+  "IT e infraestrutura tecnológica": "IT & technology infrastructure",
+  "Futuras contratações": "Planned Hires",
+  "A contratar": "To be hired",
+  "Captação de recursos": "Grant Development",
+  "Mapear oportunidades de financiamento": "Identify funding opportunities",
+  "Elaborar e submeter propostas": "Develop and submit grant proposals",
+  "Gerenciar prazos e requisitos": "Manage deadlines and requirements",
+  "Acompanhamento dos participantes": "Participant Coaching",
+  "Conduzir as sessões do DPP": "Deliver DPP sessions",
+  "Acompanhar os participantes": "Support participants",
+  "Registrar participação e progresso": "Track attendance and progress",
+  "Pesquisa e Publicações Acadêmicas": "Research & Academic Publications",
+  "Desenvolver artigos científicos": "Develop scientific manuscripts",
+  "Preparar abstracts para congressos": "Prepare conference abstracts",
+  "Coordenar submissões acadêmicas": "Coordinate academic submissions",
+  "Disseminar resultados de pesquisa": "Disseminate research findings"
+});
+  const links = document.querySelector(".hub-nav .hub-links");
+  if (links && !links.querySelector('a[href="team.html"]')) {
+    const team = document.createElement("a");
+    team.href = "team.html";
+    team.textContent = "Equipe";
+    if (url.pathname.endsWith("/team.html")) team.setAttribute("aria-current", "page");
+    links.append(team);
+  }
   const translate = value => dictionary[value.trim()] || value;
   if (language === "en") {
     document.title = document.title.split(" | ").map(translate).join(" | ");
