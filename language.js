@@ -6,6 +6,10 @@
   const language = (url.searchParams.get("lang") || saved) === "en" ? "en" : "pt";
   document.documentElement.lang = language === "en" ? "en-US" : "pt-BR";
   const dictionary = Object.assign({}, window.gmbTranslations || {}, {
+  "Frentes e posições em aberto": "Open Workstreams & Positions",
+  "Publicações": "Publications",
+  "Definir a estratégia de publicação científica": "Define the scientific publication strategy",
+  "Coordenar o desenvolvimento de artigos científicos": "Coordinate scientific manuscript development",
   "Coordenação": "Coordination",
   "Dados": "Data",
   "Metodologias e Avaliação": "Methodology & Evaluation",
