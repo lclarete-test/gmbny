@@ -396,3 +396,32 @@ Object.assign(window.gmbTranslations, {
   "Comunicação e educação em saúde": "Communication & Health Education",
   "Parcerias e financiamento": "Partnerships & Funding"
 });
+
+Object.assign(window.gmbTranslations, {
+  "Pesquisa e dados": "Research & Data",
+  "Buscar dados mais detalhados sobre a comunidade brasileira, além da American Community Survey (ACS) do Censo": "Seek more detailed data about the Brazilian community beyond the Census Bureau’s American Community Survey (ACS)",
+  "Identificar novas fontes de dados e parcerias para complementar o diagnóstico situacional e orientar os projetos do comitê": "Identify additional data sources and partners to strengthen the community assessment and guide the committee’s projects",
+  "Prevenção do diabetes (DPP)": "Diabetes Prevention (DPP)",
+  "Implementar a primeira turma do DPP na comunidade brasileira": "Launch the first DPP cohort in the Brazilian community",
+  "Promover eventos sobre diabetes": "Host diabetes awareness events",
+  "Criar materiais educativos e cartilhas sobre os riscos e custos do diabetes": "Develop educational materials and guides on the risks and costs of diabetes",
+  "Tecnologia e TI": "Technology & IT",
+  "Desenvolver um chatbot para interagir com os participantes do DPP entre as sessões": "Develop a chatbot to engage with DPP participants between sessions",
+  "Avaliação e impacto": "Evaluation & Impact",
+  "Medir o impacto do DPP": "Measure the DPP program’s impact",
+  "Disseminação e compartilhamento de conhecimento": "Dissemination & Knowledge Sharing",
+  "Promover webinars, conversas e treinamentos para a equipe e as líderes do Grupo Mulheres do Brasil Nova York": "Host webinars, discussions, and training for the team and leaders of the New York chapter of Grupo Mulheres do Brasil",
+  "Compartilhar o diagnóstico com entidades brasileiras em Nova York, Nova Jersey e Connecticut": "Share the community assessment with Brazilian organizations in New York, New Jersey, and Connecticut",
+  "Parcerias e financiamento": "Partnerships & Funding",
+  "Buscar financiamento para o DPP, incluindo dispositivos como balanças digitais": "Seek DPP funding, including for equipment such as digital scales",
+  "Conectar o comitê a médicos brasileiros em Nova York, Nova Jersey e Connecticut para apoiar as ações de prevenção do diabetes": "Connect the committee with Brazilian physicians in New York, New Jersey, and Connecticut to support diabetes prevention",
+  "Criação do Comitê de Inovação Social e Digital em julho de 2026": "The Social and Digital Innovation Committee formed in July 2026",
+  "Definição do diabetes como linha de trabalho e do DPP como programa de prevenção": "The committee chose diabetes as its focus and the DPP as its prevention program",
+  "Análise dos dados do Censo sobre a comunidade brasileira": "Analyzed Census data on the Brazilian community",
+  "Revisão bibliográfica": "Reviewed the literature",
+  "Anatomia da Dor: análise das buscas por sintomas": "Anatomy of Pain: analyzed symptom searches",
+  "Formação e treinamento da primeira equipe": "Recruited and trained the first team",
+  "Definição da estratégia de outreach por meio de igrejas": "Developed a church outreach strategy",
+  "Compreensão da rotina dos frequentadores, que costumam participar das atividades da igreja e voltar para casa, orientando a escolha do formato online": "Learned that congregants tend to return home after church activities, which helped inform the choice of online delivery",
+  "Primeiro contato com a Igreja Adventista, considerada para a formação da primeira turma": "Reached out to the Adventist church as a potential partner for the first cohort"
+});
