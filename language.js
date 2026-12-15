@@ -6,6 +6,15 @@
   const language = (url.searchParams.get("lang") || saved) === "en" ? "en" : "pt";
   document.documentElement.lang = language === "en" ? "en-US" : "pt-BR";
   const dictionary = Object.assign({}, window.gmbTranslations || {}, {
+  "Coordenação": "Coordination",
+  "Dados": "Data",
+  "Metodologias e Avaliação": "Methodology & Evaluation",
+  "Identificar e integrar fontes de dados": "Identify and integrate data sources",
+  "Monitorar a qualidade e a completude dos registros": "Monitor data quality and completeness",
+  "Preparar bases e relatórios descritivos": "Prepare datasets and descriptive reports",
+  "Avaliar adesão, participação e resultados": "Evaluate adherence, engagement and outcomes",
+  "Elaborar relatórios de avaliação": "Prepare evaluation reports",
+  "Expansão da equipe": "Team Expansion",
   "Equipe": "Team",
   "Comitê de Inovação Social e Digital · Grupo Mulheres do Brasil Nova York": "Social and Digital Innovation Committee · Grupo Mulheres do Brasil New York",
   "Coordenação Geral": "Committee Leadership",
