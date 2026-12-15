@@ -387,3 +387,12 @@ Object.assign(window.gmbTranslations, {
   "Nenhum registro neste recorte. Amplie os filtros.": "No records match this selection. Expand the filters.",
   "Não foi possível carregar os dados. Atualize a página para tentar novamente.": "Could not load the data. Refresh the page to try again."
 });
+
+Object.assign(window.gmbTranslations, {
+  "Pesquisa e dados": "Research & Data",
+  "Implementação do DPP": "DPP Implementation",
+  "Tecnologia e inovação digital": "Technology & Digital Innovation",
+  "Avaliação e impacto": "Evaluation & Impact",
+  "Comunicação e educação em saúde": "Communication & Health Education",
+  "Parcerias e financiamento": "Partnerships & Funding"
+});
